@@ -1,0 +1,23 @@
+{
+  "name": "NullCycle",
+  "background": "#101418",
+  "foreground": "#F4F5F6",
+  "cursorColor": "#79F5AA",
+  "selectionBackground": "#304D42",
+  "black": "#101418",
+  "red": "#FF8389",
+  "green": "#79F5AA",
+  "yellow": "#F3D27A",
+  "blue": "#82BCFF",
+  "magenta": "#D3A8FF",
+  "cyan": "#7ADCD9",
+  "white": "#BFC6CC",
+  "brightBlack": "#86939D",
+  "brightRed": "#FFADB1",
+  "brightGreen": "#A3FBC4",
+  "brightYellow": "#FFE6A6",
+  "brightBlue": "#ACD4FF",
+  "brightMagenta": "#E5CCFF",
+  "brightCyan": "#A5F4F0",
+  "brightWhite": "#F4F5F6"
+}

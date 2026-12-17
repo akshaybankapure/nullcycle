@@ -1,0 +1,10 @@
+:root {
+  --nc-kernel-black: #101418;
+  --nc-cycle-green: #79F5AA;
+  --nc-silicon-grey: #303840;
+  --nc-binary-white: #F4F5F6;
+  --nc-secondary: #BFC6CC;
+  --nc-light-green: #17663B;
+  --nc-font-ui: 'Space Grotesk', 'DejaVu Sans', Arial, sans-serif;
+  --nc-font-mono: 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+}
