@@ -14,20 +14,21 @@ NullCycle is an experimental operating system project exploring efficient, hardw
 
 ## Status
 
-M1 boots a freestanding 32-bit x86 ELF through QEMU's Multiboot loader. It checks the handoff, writes one line to the debug console and halts. There is no shell or disk image. The graphics in [boot/](boot/) remain previews.
+M1 boots a freestanding 32-bit x86 ELF through QEMU's Multiboot loader. It installs its own GDT and exception handlers, checks the handoff, writes one line to the debug console and halts. A CPU exception prints its vector, error code and address, then halts. There is no shell or disk image. The graphics in [boot/](boot/) remain previews.
 
 ### Run on x86-64 Linux
 
 On Debian 13 install `gcc binutils make python3 qemu-system-x86`. The build uses GCC's 32-bit code generator and no host C library. Run these commands from the repository root.
 
 ```sh
-make test      # ELF checks, two RAM sizes and two invalid handoffs
+make test      # ELF checks, host tests, two RAM sizes, two invalid handoffs, four CPU faults
+make host-test # memory-map parser under sanitizers, no QEMU needed
 make repro     # byte comparison against a separate build
 make bench     # repeated QEMU runs, including emulator startup
 make run       # expect "NullCycle: kernel entered", then Ctrl-C to leave
 ```
 
-The ELF is written to `build/nullcycle.elf`. See [verified configurations](docs/hardware-support.md), [measurements](docs/benchmarks.md) and the [roadmap](docs/roadmap.md).
+On macOS, `brew install qemu i686-elf-gcc`, then pass `CC=i686-elf-gcc LD=i686-elf-ld` to any target. The ELF is written to `build/nullcycle.elf`. See [verified configurations](docs/hardware-support.md), [measurements](docs/benchmarks.md) and the [roadmap](docs/roadmap.md).
 
 ## Licence
 

@@ -22,10 +22,12 @@ _start:
     push %ebx                /* physical address of boot information */
     push %eax                /* bootloader magic */
     call i386_boot
-1:  hlt
+.globl halt
+halt:
+    hlt
 .globl after_halt
 after_halt:
-    jmp 1b
+    jmp halt
 .size _start, . - _start
 
 .section .note.GNU-stack,"",@progbits

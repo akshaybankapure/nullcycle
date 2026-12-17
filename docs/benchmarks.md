@@ -17,6 +17,19 @@ From a fresh checkout on x86-64 Debian 13 run `make clean`, `make test`, `make r
 
 The measured SHA-256 is `74de49c46dca5f69ad2ab9069d496a9a9fee4e951c849c0f878fd921e5686aed`. Reproducibility is scoped to the same toolchain. The memory span includes a gap between RX and RW segments. It excludes the loader, firmware and emulator. Reserved stack space is not peak stack use. These gates guard the M1 scope, not future feature sizes. Change them explicitly with evidence.
 
+## M3a size budget · 17 December 2026
+
+Owning the GDT, IDT and exception path changes the gates above. This was measured on macOS with Homebrew i686-elf-gcc 16.2.0 and binutils 2.47, so the hash is not comparable to the Debian M1 hash. `make repro` matched byte for byte.
+
+| Metric | M1 | M3a observed | M3a regression gate |
+| --- | ---: | ---: | ---: |
+| ELF including symbols and alignment | 4,944 B | 7,000 B | ≤ 8,192 B |
+| File-backed PT_LOAD bytes including header | 164 B | 980 B | ≤ 1,536 B |
+| Zero-fill (stack, IDT, reentry flag) | 4,096 B | 4,384 B | 4,096–4,608 B |
+| Physical span including alignment gap | 8,192 B | 8,480 B | follows the two gates above |
+
+Of the added bytes, 32 exception stubs and their address table take 321 B, and the C IDT builder and reporter take 348 B of code plus 53 B of strings. The GDT and its pointer take 32 B. The IDT and flag take 288 B of zero-fill, alignment included. SHA-256 `2e3f3518914d86233d41006ac169e7b55cf5c63d2acedf48cae46e1736ac744f`. Rerun on the Debian reference before comparing hashes.
+
 `make check` examines the ELF without running it. `make test` requires an exact diagnostic, CPL 0, IF and DF clear, HLT set and the instruction pointer immediately after the kernel's HLT. Separate test entry stubs corrupt EAX or clear EBX. No test-only exit device or stub is in the normal image. Each run uses a fresh log. The monitor parser depends on the x86 register display in QEMU.
 
 ## Host timing experiment

@@ -1,4 +1,4 @@
-"""Check M1's ELF contract and deterministic size budgets without third-party modules."""
+"""Check the ELF contract and M3a size budgets without third-party modules."""
 from hashlib import sha256
 from pathlib import Path
 from struct import unpack_from
@@ -27,12 +27,13 @@ for index, flags in enumerate((5, 6)):  # RX, RW
     segments.append((off, pa, size, mem))
 
 offset, base, code, text_mem = segments[0]
-_, stack, data, stack_mem = segments[1]
-require(base == 0x100000 and stack == base + 4096, "physical placement")
-require(code == text_mem <= 256 and data == 0 and stack_mem == 4096, "M1 size regression")
+_, rw, data, rw_mem = segments[1]
+require(base == 0x100000 and rw == base + 4096, "physical placement")
+require(code == text_mem <= 1536, "M3a code size regression")
+require(data == 0 and 4096 <= rw_mem <= 4608, "M3a zero-fill regression")
 require(base + 12 <= entry < base + code, "entry outside executable payload")
 require(offset % 4 == 0 and offset + 12 <= 8192, "Multiboot header placement")
 header = unpack_from("<III", image, offset)
 require(header[:2] == (0x1BADB002, 0) and sum(header) % 2**32 == 0, "Multiboot header")
-print(f"ELF={len(image)} load={code + data} stack={stack_mem} span={stack + stack_mem - base} bytes")
+print(f"ELF={len(image)} load={code + data} zero-fill={rw_mem} span={rw + rw_mem - base} bytes")
 print("sha256=" + sha256(image).hexdigest())
