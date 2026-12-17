@@ -2,6 +2,7 @@
 .section .text,"ax",@progbits
 .globl kernel_main, fault_site
 kernel_main:
+    std                      /* handler must restore forward string operations */
 #ifdef TEST_GP
     mov $0x18, %ax           /* outside the three-entry GDT */
 fault_site:

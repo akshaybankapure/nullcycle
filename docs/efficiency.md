@@ -8,7 +8,9 @@ $$S = 1 / ((1-f) + f/s).$$
 
 Even eliminating a 10% kernel share entirely gives at most 1.11×. For 100× end to end, at least 99% of total time must be removable. For any finite s the required share is larger. This model assumes unchanged application work and no new costs. It motivates removing repeated work across application and kernel boundaries.
 
-## Boot image
+## Historical M1 boot image
+
+See [M3a measurements](pc-boot.md) for the current VGA path, tables and size gate.
 
 The control is the original M1 tree at `ea2637ef3c5c`. The output, privilege, stack, interrupt state, error handling and VM settings are unchanged. On the [recorded toolchain](benchmarks.md) the original payload occupied 164 bytes. Switching GCC from -Os to -Oz alone kept it at 164. Omitting frame pointers brought it to 155. Switching to counted output with REP OUTSB without link-time optimization gave 171, so that combination was rejected.
 

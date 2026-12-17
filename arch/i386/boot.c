@@ -4,13 +4,25 @@
 /* Legacy PC contract: color VGA text mode, page zero. One bounded status row. */
 static volatile uint16_t *const row = (volatile uint16_t *)0xb8000;
 
+__attribute__((noinline))
 void platform_write(const char *message, size_t length)
 {
-    size_t i = 0;
-    for (; i < length && i < 80; ++i)
-        row[i] = 0x0f00u | (uint8_t)message[i];
-    for (; i < 80; ++i)
-        row[i] = 0x0f20u;
+    /* DF is clear on entry. LODSB preserves the attribute in AH. */
+    volatile uint16_t *dst = row;
+    if (length > 80)
+        length = 80;
+    size_t tail = 80 - length;
+    if (length)
+        __asm__ volatile ("movb $0x0f, %%ah\n"
+                          "1: lodsb\n"
+                          "stosw\n"
+                          "decl %%ecx\n"
+                          "jnz 1b"
+                          : "+S"(message), "+D"(dst), "+c"(length)
+                          : : "eax", "cc", "memory");
+    __asm__ volatile ("rep stosw"
+                      : "+D"(dst), "+c"(tail)
+                      : "a"((uint16_t)0x0f20) : "memory");
 }
 
 static void hex_at(unsigned column, uint32_t value, unsigned digits)

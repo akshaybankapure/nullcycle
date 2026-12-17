@@ -1,6 +1,6 @@
 # M1 baseline · 17 December 2026
 
-These numbers describe the original M1. See [the follow-up experiment](efficiency.md) for the current build, updated size gate and parser measurements.
+These numbers describe the original M1. See [M3a boot measurements](pc-boot.md) for the current build and [M2 experiments](efficiency.md) for the range parser.
 
 The starting tree contained no executable kernel. These are the first observations, with no comparative speedup claim.
 

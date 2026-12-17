@@ -81,7 +81,11 @@ def boot(name, ram, expected):
                         raise RuntimeError(f"wrong {segment} selector")
                 command(proc, "pmemsave", val=0xb8000, size=160, filename=str(screen))
                 cells = screen.read_bytes()
-                if cells[::2] != expected.ljust(80) or not all(cells[1::2]):
+                attributes = bytearray([0x0f] * 80)
+                if name.startswith("fault_"):
+                    for column, length in ((17, 2), (24, 8), (37, 8)):
+                        attributes[column:column + length] = bytes([0x0c] * length)
+                if cells[::2] != expected.ljust(80) or cells[1::2] != attributes:
                     raise RuntimeError(f"{name}: unexpected VGA row {cells[::2]!r}")
                 if mode == "trace":
                     # A repeated string instruction can cover multiple transfers.

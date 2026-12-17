@@ -14,25 +14,33 @@ NullCycle is an experimental operating system project exploring efficient, hardw
 
 ## Status
 
-M1 boots a freestanding 32-bit x86 ELF through QEMU's Multiboot loader. It checks the handoff, writes one line to the debug console and halts. There is no shell or disk image. The graphics in [boot/](boot/) remain previews.
+NullCycle is a freestanding 32-bit x86 kernel. A legacy BIOS PC can load the experimental El Torito CD image through GRUB. The kernel installs its own CPU tables, checks the Multiboot handoff, writes `NullCycle: kernel entered` on the first VGA text row and halts. This is the expected end of the test. There is no shell, installer or disk driver. The graphics in [boot/](boot/) remain previews.
 
-M2 adds a host-tested Multiboot memory-map parser. It compiles for i386 but stays out of the boot image until we can validate live memory and handle faults. See the [efficiency experiment](docs/efficiency.md) for measurements and limits.
+The BIOS path has passed in emulation. Physical machines and UEFI remain unverified. QEMU is a test tool only. The memory-map parser is host-tested and compiled separately for i386 pending safe boot-memory ownership checks.
 
-### Run on x86-64 Linux
+### Build on x86-64 Linux
 
-On Debian 13 install `gcc binutils make python3 qemu-system-x86`. The kernel uses GCC's 32-bit code generator and link-time optimization. The native parser tests use the host C library. Run these commands from the repository root.
+On Debian 13 install `gcc libc6-dev binutils make python3`. For a bootable CD image add `grub-common grub-pc-bin xorriso`. These commands run without a hypervisor or emulator.
 
 ```sh
-make test      # ELF checks, parser tests, four QEMU boots
-make sanitize  # host parser with address and undefined behavior checks
-make trace     # QEMU execution blocks from entry through HLT
-make bench-ranges  # host microbenchmark and storage comparison
-make repro     # byte comparison against a separate build
-make bench     # repeated QEMU runs, including emulator startup
-make run       # expect "NullCycle: kernel entered", then Ctrl-C to leave
+make native          # build ELF, check CPU tables, run native parser tests
+make sanitize        # host address and undefined behavior checks
+make iso             # build/nullcycle.iso for legacy BIOS optical boot
+make repro repro-iso # compare independent ELF and ISO builds
+make bench-ranges    # host memory-map microbenchmark
 ```
 
-The ELF is written to `build/nullcycle.elf`. See [verified configurations](docs/hardware-support.md), [measurements](docs/benchmarks.md) and the [roadmap](docs/roadmap.md).
+For integration tests install `qemu-system-x86`. The following targets use software emulation without KVM. The interactive target also needs a QEMU display backend.
+
+```sh
+make test test-iso            # six direct boots and two BIOS / GRUB boots
+make CPU=486 test test-iso    # repeat with QEMU's 486 model
+make trace                    # execution blocks from kernel entry to halt
+make bench                    # repeated emulator launches including firmware
+make run                      # view the halted kernel, then close the VM
+```
+
+See [native boot and fault measurements](docs/pc-boot.md), [memory experiments](docs/efficiency.md), [tested configurations](docs/hardware-support.md) and the [roadmap](docs/roadmap.md).
 
 ## Licence
 
@@ -40,4 +48,4 @@ The repository contains the GNU GPL version 3 licence in [LICENSE](LICENSE). The
 
 ## Contributing
 
-Start with [project state](.ai/STATE.md) and the [architecture](docs/architecture.md). Run `make test repro` on a clean build. For an optimization include the baseline, workload, resource costs and raw results. Record external code and obligations in [licensing](docs/licensing.md).
+Start with [project state](.ai/STATE.md) and the [architecture](docs/architecture.md). Run `make native repro` on a clean build and the boot tests for platform changes. For an optimization include the baseline, workload, resource costs and raw results. Record external code and obligations in [licensing](docs/licensing.md).

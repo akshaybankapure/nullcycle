@@ -39,17 +39,6 @@ after_halt:
     jmp halt
 .size _start, . - _start
 
-/* No resumption: normalize CPU frames to vector, error, EIP, CS, EFLAGS.
- * Align a fresh call frame below the saved state, even for a fault mid-call. */
-fault:
-    cld
-    mov %esp, %eax
-    and $-16, %esp
-    sub $12, %esp
-    push %eax
-    call i386_fault
-    jmp halt
-
 .section .rodata.tables,"a",@progbits
 .balign 8
 gdt:
@@ -81,6 +70,20 @@ gate 9
     gate \n,1
 .endr
 gate 15
+/* Center the common entry to keep each branch within rel8 reach. */
+.pushsection .text.entry,"ax",@progbits
+/* No resumption: normalize CPU frames to vector, error, EIP, CS, EFLAGS.
+ * Align a fresh call frame below the saved state, even for a fault mid-call. */
+fault:
+    cld
+    mov %esp, %eax
+    and $-16, %esp
+    sub $12, %esp
+    push %eax
+    call i386_fault
+    jmp halt
+
+.popsection
 gate 16
 gate 17,1
 gate 18
