@@ -2,6 +2,6 @@
 
 void kernel_main(void)
 {
-    static const char greeting[] = "NullCycle: kernel entered\n";
+    static const char greeting[] = "NullCycle: kernel entered";
     platform_write(greeting, sizeof greeting - 1);
 }

@@ -5,14 +5,17 @@ ARCH := arch/i386
 OBJECTS := $(BUILD)/entry.o $(BUILD)/boot.o $(BUILD)/main.o
 IMAGE := $(BUILD)/nullcycle.elf
 BAD := $(BUILD)/bad_magic.elf $(BUILD)/null_info.elf
+FAULTS := $(BUILD)/fault_ud.elf $(BUILD)/fault_gp.elf
+GRUB_PC ?= /usr/lib/grub/i386-pc
+ISO := $(BUILD)/nullcycle.iso
 CFLAGS := -m32 -march=i386 -msoft-float -mno-sse -mno-mmx -std=c11 -Os -fomit-frame-pointer -flto \
           -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables \
           -Wall -Wextra -Werror -Wstrict-prototypes -Iinclude -MMD -MP
 LDFLAGS := -m32 -nostdlib -no-pie -flto -Wl,-T,$(ARCH)/kernel.ld,--build-id=none,--fatal-warnings
 VM := $(QEMU) -machine pc -accel tcg -cpu qemu32 -smp 1 -nodefaults -nic none \
-      -display none -no-reboot
+      -vga std -no-reboot
 
-.PHONY: all check test trace bench run repro clean
+.PHONY: all check native test trace bench run repro clean iso test-iso repro-iso
 all: $(IMAGE)
 
 $(BUILD):
@@ -36,10 +39,19 @@ $(IMAGE): $(OBJECTS) $(ARCH)/kernel.ld
 $(BAD): $(BUILD)/%.elf: $(OBJECTS) $(BUILD)/invalid.o $(ARCH)/kernel.ld
 	$(CC) $(LDFLAGS) -Wl,-e,$* $(filter %.o,$^) -o $@
 
+$(BUILD)/fault_gp.o: CPPFLAGS += -DTEST_GP
+$(BUILD)/fault_%.o: tests/fault.S Makefile | $(BUILD)
+	$(CC) $(CPPFLAGS) -m32 -c $< -o $@
+
+$(FAULTS): $(BUILD)/%.elf: $(BUILD)/entry.o $(BUILD)/boot.o $(BUILD)/%.o $(ARCH)/kernel.ld
+	$(CC) $(LDFLAGS) $(filter %.o,$^) -o $@
+
 check: $(IMAGE)
 	$(PYTHON) tests/check.py $<
 
-test: check $(BAD) ranges
+native: check ranges
+
+test: native $(BAD) $(FAULTS)
 	$(PYTHON) tests/boot.py $(BUILD) test $(VM)
 
 trace: check
@@ -49,7 +61,27 @@ bench: check
 	$(PYTHON) tests/boot.py $(BUILD) bench $(VM)
 
 run: $(IMAGE)
-	$(VM) -m 16M -debugcon stdio -kernel $<
+	$(VM) -m 16M -kernel $<
+
+# Only this target needs the external BIOS loader and ISO authoring tools.
+iso: $(ISO)
+
+$(ISO): $(IMAGE) $(ARCH)/grub.cfg Makefile
+	grub-file --is-x86-multiboot $(IMAGE)
+	grub-mkimage -d $(GRUB_PC) -O i386-pc-eltorito -p /boot/grub \
+	    -c $(ARCH)/grub.cfg -o $(BUILD)/eltorito.img biosdisk iso9660 multiboot boot
+	xorriso -as mkisofs -quiet -V NULLCYCLE -o $@ --norock -iso-level 2 \
+	    --modification-date=2026121700000000 --set_all_file_dates 2026121700000000 \
+	    -b boot/eltorito.img -no-emul-boot -boot-load-size 4 -boot-info-table \
+	    -graft-points boot/eltorito.img=$(BUILD)/eltorito.img boot/nullcycle.elf=$(IMAGE)
+
+test-iso: check $(ISO)
+	$(PYTHON) tests/boot.py $(BUILD) iso $(VM)
+
+repro-iso: $(ISO)
+	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  $(MAKE) --no-print-directory BUILD="$$tmp" iso; \
+	  cmp $< "$$tmp/nullcycle.iso"; sha256sum $<
 
 repro: $(IMAGE)
 	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
@@ -84,6 +116,7 @@ bench-ranges: $(BUILD)/ranges
 
 clean:
 	rm -f -- $(BUILD)/ranges $(BUILD)/ranges-san $(addprefix $(BUILD)/multiboot.,o d su)
+	rm -f -- $(FAULTS) $(FAULTS:.elf=.o) $(ISO) $(BUILD)/eltorito.img
 	rm -f -- $(OBJECTS) $(OBJECTS:.o=.d) $(BUILD)/invalid.o $(IMAGE) $(BAD)
 
 -include $(OBJECTS:.o=.d)

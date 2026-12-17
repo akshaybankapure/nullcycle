@@ -19,3 +19,5 @@ SECTIONS {
     /DISCARD/ : { *(.comment) *(.note.GNU-stack) }
 }
 ASSERT(SIZEOF(.multiboot) == 12, "expected one Multiboot v1 header")
+ASSERT(_start == 0x10000c, "static gate offsets require entry at 1 MiB + 12")
+ASSERT(ADDR(.text) + SIZEOF(.text) <= 0x101000, "bootstrap text must fit first page")
