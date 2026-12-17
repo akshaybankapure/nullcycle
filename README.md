@@ -14,7 +14,20 @@ NullCycle is an experimental operating system project exploring efficient, hardw
 
 ## Status
 
-Experimental. Architecture support, releases and performance results should be documented here as they are verified. This template makes no claim of working ports or published binaries.
+M1 boots a freestanding 32-bit x86 ELF through QEMU's Multiboot loader. It checks the handoff, writes one line to the debug console and halts. There is no shell or disk image. The graphics in [boot/](boot/) remain previews.
+
+### Run on x86-64 Linux
+
+On Debian 13 install `gcc binutils make python3 qemu-system-x86`. The build uses GCC's 32-bit code generator and no host C library. Run these commands from the repository root.
+
+```sh
+make test      # ELF checks, two RAM sizes and two invalid handoffs
+make repro     # byte comparison against a separate build
+make bench     # repeated QEMU runs, including emulator startup
+make run       # expect "NullCycle: kernel entered", then Ctrl-C to leave
+```
+
+The ELF is written to `build/nullcycle.elf`. See [verified configurations](docs/hardware-support.md), [measurements](docs/benchmarks.md) and the [roadmap](docs/roadmap.md).
 
 ## Licence
 
@@ -22,4 +35,4 @@ The repository contains the GNU GPL version 3 licence in [LICENSE](LICENSE). The
 
 ## Contributing
 
-Document build instructions, test procedures, contribution guidelines and known limitations as the project develops.
+Start with [project state](.ai/STATE.md) and the [architecture](docs/architecture.md). Run `make test repro` on a clean build. For an optimization include the baseline, workload, resource costs and raw results. Record external code and obligations in [licensing](docs/licensing.md).
