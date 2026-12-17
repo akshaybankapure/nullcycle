@@ -1,10 +1,12 @@
 # M1 baseline · 17 December 2026
 
+These numbers describe the original M1. See [M3a boot measurements](pc-boot.md) for the current build and [M2 experiments](efficiency.md) for the range parser.
+
 The starting tree contained no executable kernel. These are the first observations, with no comparative speedup claim.
 
 ## Reproduce
 
-From a fresh checkout on x86-64 Debian 13 run `make clean`, `make test`, `make repro` and `make bench` in sequence. The recorded environment used Linux 6.18.64, GCC 14.2.0, GNU ld 2.44, GNU Make 4.4.1, Python 3.12.16, QEMU 10.0.13 and SeaBIOS 1.16.3. The host reported a Xeon Platinum 8573C. CPU isolation, frequency and background load were uncontrolled. No KVM. The Makefile contains the complete compiler, linker and VM flags. `QEMU`, `CC`, `LD` and `PYTHON` can select equivalent tools. Clean when changing tools.
+From a fresh checkout on x86-64 Debian 13 run `make clean`, `make test`, `make repro` and `make bench` in sequence. The recorded environment used Linux 6.18.64, GCC 14.2.0, GNU ld 2.44, GNU Make 4.4.1, Python 3.12.16, QEMU 10.0.13 and SeaBIOS 1.16.3. The host reported a Xeon Platinum 8573C. CPU isolation, frequency and background load were uncontrolled. No KVM. The Makefile at the original M1 revision contains the compiler, linker and VM flags. `QEMU`, `CC`, `LD` and `PYTHON` can select equivalent tools. Clean when changing tools.
 
 | Metric | Observed | M1 regression gate |
 | --- | ---: | ---: |
