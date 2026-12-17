@@ -16,12 +16,17 @@ NullCycle is an experimental operating system project exploring efficient, hardw
 
 M1 boots a freestanding 32-bit x86 ELF through QEMU's Multiboot loader. It checks the handoff, writes one line to the debug console and halts. There is no shell or disk image. The graphics in [boot/](boot/) remain previews.
 
+M2 adds a host-tested Multiboot memory-map parser. It compiles for i386 but stays out of the boot image until we can validate live memory and handle faults. See the [efficiency experiment](docs/efficiency.md) for measurements and limits.
+
 ### Run on x86-64 Linux
 
-On Debian 13 install `gcc binutils make python3 qemu-system-x86`. The build uses GCC's 32-bit code generator and no host C library. Run these commands from the repository root.
+On Debian 13 install `gcc binutils make python3 qemu-system-x86`. The kernel uses GCC's 32-bit code generator and link-time optimization. The native parser tests use the host C library. Run these commands from the repository root.
 
 ```sh
-make test      # ELF checks, two RAM sizes and two invalid handoffs
+make test      # ELF checks, parser tests, four QEMU boots
+make sanitize  # host parser with address and undefined behavior checks
+make trace     # QEMU execution blocks from entry through HLT
+make bench-ranges  # host microbenchmark and storage comparison
 make repro     # byte comparison against a separate build
 make bench     # repeated QEMU runs, including emulator startup
 make run       # expect "NullCycle: kernel entered", then Ctrl-C to leave

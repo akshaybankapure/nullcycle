@@ -11,6 +11,10 @@ The near-term goal is a small kernel that we can boot, measure and deliberately 
 
 All code runs privileged. The ELF describes separate RX and RW pages. Paging is off, so those permissions are **not enforced**. No secure boot, protection against a malicious loader, recovery from faults, or user isolation is claimed. Own the descriptor tables and exception path before enabling interrupts. Enforce supervisor mappings, non-executable data where supported, and guarded stacks before running untrusted code.
 
+## Memory-map boundary under test
+
+The [M2 parser](../arch/i386/multiboot.c) accepts an immutable, already readable byte slice and a separate output buffer. It makes no firmware calls. A returned count of zero invalidates **all** output, including provisional writes. Records of any type except 1 override usable bytes. Adjacent available spans merge before rounding inward to 4 KiB pages. The caller must still subtract live allocations, low memory, firmware and other reservations, and clip to the port's supported address width. See [measurements and bounds](efficiency.md).
+
 ## Port boundary
 
 `kernel/` contains portable logic. `include/boot.h` is the entire current interface. `arch/i386/` owns the entry ABI, layout, handoff checks and QEMU output. Link one implementation per target. Introduce a board layer only when a second machine needs different devices. The build and monitor tests currently assume x86.

@@ -47,6 +47,21 @@ static void edges(void)
     put(map, UINT32_MAX, 4);
     assert(!parse(n));
 
+    /* Adjacent fragments jointly cover a page. A one-byte gap breaks it. */
+    n = record(0, 1, PAGE, 1, 1);
+    n = record(n, PAGE + 1, PAGE - 1, 1, 0);
+    assert(parse(n) == 1 && ranges[0].start == PAGE && ranges[0].end == 2 * PAGE);
+    assert(!parse(record(25, PAGE + 2, PAGE - 2, 1, 0)));
+    /* A late reservation can invalidate everything already emitted. */
+    n = record(0, 0, PAGE, 1, 0);
+    n = record(n, 2 * PAGE, PAGE, 1, 0);
+    n = record(n, 4 * PAGE, PAGE, 1, 0);
+    assert(!mb_ranges(map, n, ranges, 1));
+    assert(!parse(n + 2));
+    assert(!parse(record(n, 0, 5 * PAGE, 2, 0)));
+    n = record(n, 0, 4 * PAGE, 2, 0);
+    assert(mb_ranges(map, n, ranges, 1) == 1 && ranges[0].start == 4 * PAGE);
+
     n = record(0, 0, 5 * PAGE, 1, 0);
     n = record(n, PAGE + 1, 1, 99, 2);
     n = record(n, PAGE + 1, 1, 1, 0);
@@ -87,9 +102,19 @@ static void oracle(void)
         memset(coverage, 0, sizeof coverage);
         size_t n = 0;
         unsigned entries = 1 + random32() % 15;
+        size_t cursor = 0;
         for (unsigned i = 0; i < entries; ++i) {
             size_t start = random32() % sizeof coverage;
             size_t len = random32() % (sizeof coverage - start + 1);
+            if (trial % 2 == 0) {
+                if (cursor >= sizeof coverage)
+                    break;
+                start = cursor;
+                len = random32() % (2 * PAGE);
+                if (len > sizeof coverage - start)
+                    len = sizeof coverage - start;
+                cursor = start + len + (random32() & 1);
+            }
             unsigned type = random32() % 4 ? 1 : 2;
             n = record(n, start, len, type, random32() % 8);
             for (size_t j = start; j < start + len; ++j)
@@ -129,7 +154,7 @@ static void benchmark(void)
     const unsigned counts[] = {1, 8, 32, MB_MAX_RECORDS};
     for (size_t i = 0; i < sizeof counts / sizeof counts[0]; ++i) {
         unsigned count = counts[i];
-        unsigned repetitions = 65536 / count;
+        unsigned repetitions = 262144 / count;
         for (unsigned reverse = 0; reverse < 2; ++reverse) {
             size_t n = 0;
             for (unsigned j = 0; j < count; ++j) {

@@ -29,7 +29,7 @@ for index, flags in enumerate((5, 6)):  # RX, RW
 offset, base, code, text_mem = segments[0]
 _, stack, data, stack_mem = segments[1]
 require(base == 0x100000 and stack == base + 4096, "physical placement")
-require(code == text_mem <= 256 and data == 0 and stack_mem == 4096, "M1 size regression")
+require(code == text_mem <= 160 and data == 0 and stack_mem == 4096, "M1 size regression")
 require(base + 12 <= entry < base + code, "entry outside executable payload")
 require(offset % 4 == 0 and offset + 12 <= 8192, "Multiboot header placement")
 header = unpack_from("<III", image, offset)
