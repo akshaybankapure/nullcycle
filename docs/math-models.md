@@ -1,6 +1,6 @@
 # Measuring the cost of a policy
 
-These are testable proposals. M1 contains no optimizer, workload classifier or sampling loop.
+The [host replay](policy-replay.md) evaluates the weighted objective on a read-only page lookup. The kernel contains no optimizer, workload classifier or sampling loop.
 
 ## Baseline and feasible decisions
 

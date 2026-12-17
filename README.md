@@ -28,6 +28,7 @@ make sanitize        # host address and undefined behavior checks
 make iso             # build/nullcycle.iso for legacy BIOS optical boot
 make repro repro-iso # compare independent ELF and ISO builds
 make bench-ranges    # host memory-map microbenchmark
+make bench-policy    # paired host replay of five lookup strategies
 ```
 
 For integration tests install `qemu-system-x86`. The following targets use software emulation without KVM. The interactive target also needs a QEMU display backend.
@@ -40,7 +41,7 @@ make bench                    # repeated emulator launches including firmware
 make run                      # view the halted kernel, then close the VM
 ```
 
-See [native boot and fault measurements](docs/pc-boot.md), [memory experiments](docs/efficiency.md), [tested configurations](docs/hardware-support.md) and the [roadmap](docs/roadmap.md).
+See [native boot and fault measurements](docs/pc-boot.md), [memory experiments](docs/efficiency.md), [policy replay](docs/policy-replay.md), [tested configurations](docs/hardware-support.md) and the [roadmap](docs/roadmap.md).
 
 ## Licence
 

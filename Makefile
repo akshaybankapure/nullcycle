@@ -52,7 +52,7 @@ $(FAULTS): $(BUILD)/%.elf: $(BUILD)/entry.o $(BUILD)/boot.o $(BUILD)/%.o $(ARCH)
 check: $(IMAGE)
 	$(PYTHON) tests/check.py $<
 
-native: check ranges
+native: check ranges policy
 
 test: native $(BAD) $(FAULTS)
 	$(PYTHON) tests/boot.py $(BUILD) test $(VM)
@@ -111,13 +111,35 @@ $(BUILD)/multiboot.o: $(ARCH)/multiboot.c $(ARCH)/multiboot.h Makefile | $(BUILD
 ranges: $(BUILD)/ranges $(BUILD)/multiboot.o
 	$(BUILD)/ranges
 
-sanitize: $(BUILD)/ranges-san
+sanitize: $(BUILD)/ranges-san $(BUILD)/policy-san $(BUILD)/replay-san
 	$(BUILD)/ranges-san
+	$(BUILD)/policy-san
+	$(BUILD)/replay-san > /dev/null
 
 bench-ranges: $(BUILD)/ranges
 	$(BUILD)/ranges --bench
 
+# Host-only experiments. No policy objects in the kernel link.
+.PHONY: policy bench-policy
+POLICY := research/policy.c research/policy.h arch/i386/multiboot.h Makefile
+$(BUILD)/policy $(BUILD)/policy-san: tests/policy.c $(POLICY) | $(BUILD)
+	$(HOSTCC) $(HOST_FLAGS) -Iresearch $(EXPERIMENT_FLAGS) $(filter %.c,$^) -o $@
+
+$(BUILD)/replay $(BUILD)/replay-san: research/replay.c $(POLICY) | $(BUILD)
+	$(HOSTCC) $(HOST_FLAGS) -Iresearch $(EXPERIMENT_FLAGS) $(filter %.c,$^) -o $@
+
+$(BUILD)/policy $(BUILD)/replay: EXPERIMENT_FLAGS := -O2
+$(BUILD)/policy-san $(BUILD)/replay-san: EXPERIMENT_FLAGS := -g -O1 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all
+
+policy: $(BUILD)/policy
+	$(BUILD)/policy
+
+bench-policy: policy $(BUILD)/replay
+	$(BUILD)/replay > $(BUILD)/policy.csv
+	$(PYTHON) research/report.py $(BUILD)/policy.csv
+
 clean:
+	rm -f -- $(addprefix $(BUILD)/,policy policy-san replay replay-san policy.csv)
 	rm -f -- $(BUILD)/ranges $(BUILD)/ranges-san $(addprefix $(BUILD)/multiboot.,o d su)
 	rm -f -- $(FAULTS) $(FAULTS:.elf=.o) $(ISO) $(BUILD)/eltorito.img
 	rm -f -- $(OBJECTS) $(OBJECTS:.o=.d) $(BUILD)/invalid.o $(IMAGE) $(BAD)
