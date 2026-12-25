@@ -9,7 +9,7 @@ jobs:
   i386:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7  # SHA-256 repositories need 6.0.3 or later
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends gcc-multilib qemu-system-x86 \
@@ -20,7 +20,7 @@ jobs:
   uefi:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7  # SHA-256 repositories need 6.0.3 or later
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends clang lld mtools xorriso \
