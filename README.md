@@ -14,23 +14,11 @@ NullCycle is an experimental operating system project exploring efficient, hardw
 
 ## Status
 
-NullCycle boots directly from UEFI firmware on 64-bit x86 and ARM machines, with no boot loader. One USB image carries a small kernel for each family and the firmware opens only its own. The kernel installs its fault handlers, identifies the processor, shows two lines of text and halts. See [64-bit UEFI boot](docs/uefi-boot.md) for how to try it. It has passed in emulation only, and no physical machine has been tested.
+NullCycle is a freestanding 32-bit x86 kernel. A legacy BIOS PC can load the experimental El Torito CD image through GRUB. The kernel installs its own CPU tables, checks the Multiboot handoff, writes `NullCycle: kernel entered` on the first VGA text row and halts. This is the expected end of the test. There is no shell, installer or disk driver. The graphics in [boot/](boot/) remain previews.
 
-The earlier 32-bit x86 kernel remains as a size reference. A legacy BIOS PC can load the experimental El Torito CD image through GRUB. The kernel installs its own CPU tables, checks the Multiboot handoff, writes `NullCycle: kernel entered` on the first VGA text row and halts. This is the expected end of the test. There is no shell, installer or disk driver. The graphics in [boot/](boot/) remain previews.
+The BIOS path has passed in emulation. Physical machines and UEFI remain unverified. QEMU is a test tool only. The memory-map parser is host-tested and compiled separately for i386 pending safe boot-memory ownership checks.
 
-The BIOS path has also passed in emulation. QEMU is a test tool only. The memory-map parser is host-tested and compiled separately for i386 pending safe boot-memory ownership checks.
-
-### Build the 64-bit USB image
-
-On Ubuntu 24.04 install `clang lld make python3 mtools xorriso`. The tests also need `qemu-system-x86 qemu-system-arm ovmf qemu-efi-aarch64`.
-
-```sh
-make usb          # build/uefi/nullcycle.iso for USB or optical boot
-make test-uefi    # 16 boots and injected faults on emulated CPUs
-make repro-uefi   # compare independent builds
-```
-
-### Build the 32-bit kernel on x86-64 Linux
+### Build on x86-64 Linux
 
 On Debian 13 install `gcc libc6-dev binutils make python3`. For a bootable CD image add `grub-common grub-pc-bin xorriso`. These commands run without a hypervisor or emulator.
 

@@ -1,8 +1,7 @@
-# NullCycle · M3c · 2026-12-25
+# NullCycle · M3a · 2026-12-17
 
-- Target: physical 64-bit PCs and ARM64 machines, no VM focus. [Decision 0002](../docs/decisions/0002-direct-uefi.md). Emulators are for tests.
-- `arch/uefi` + `arch/x86_64` + `arch/aarch64`: kernel is its own UEFI application, linear framebuffer, optional serial, CPU identification, fatal fault reports on a private stack, halt. One USB image holds both. [Boot and evidence](../docs/uefi-boot.md).
-- `make usb repro-uefi test-uefi` passed: 16 emulated cases, Clang/LLD 18.1.3, QEMU 8.2.2. x86-64 6,144 B, ARM64 9,728 B. **No physical boot yet.**
-- 32-bit BIOS port unchanged, same published ELF checksum. [PC tests](../docs/pc-boot.md).
-- Firmware page tables still in use. No IRQs, allocator, userspace, SMP or fault recovery. M2 map parser remains outside every image. Licence variant and brand terms open.
-- Next M3b: frame ownership from the UEFI memory map, host-tested first, shared by both 64-bit ports. [Roadmap](../docs/roadmap.md).
+- Freestanding i386 Multiboot ELF, static GDT and 32 exception gates, 4 KiB stack, one VGA status row, fatal diagnostics and HLT. Optional BIOS/GRUB CD. No emulator dependency at runtime.
+- `make native iso repro repro-iso` passed without QEMU. GCC 14.2, 910 loaded bytes, 8 KiB span, ELF 6,752 B, ISO 532,480 B. [PC tests and evidence](../docs/pc-boot.md).
+- `make test test-iso` passed on qemu32 and 486 TCG models (16 cases total). #UD and #GP checked. ASan/UBSan passed on the host parser with leak detection off. No physical, UEFI, SMP or real performance claims.
+- No IRQs, paging, userspace or fault recovery. M2 map parser remains outside the ELF. Kernel topology, licence variant and brand terms open.
+- Next M3b: host-test reservation subtraction, frame exhaustion and reuse. Establish readable spans and ownership before using live memory maps. [Roadmap](../docs/roadmap.md).
