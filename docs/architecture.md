@@ -22,3 +22,9 @@ The [M2 parser](../arch/i386/multiboot.c) accepts an immutable, already readable
 Future ports translate their own firmware data to checked, half-open physical ranges and explicit capabilities. Keep physical addresses distinct from pointers, use checked arithmetic before narrowing, and isolate endianness, barriers, atomics, traps, timers and DMA in port code. Never infer a feature from RAM capacity or model name. A missing optional device keeps the CPU path usable. GPU and NPU devices need drivers, buffer ownership, synchronization and isolation. They are not kernel boot targets.
 
 Keep mechanisms and policy separate. The first allocator and scheduler use deterministic rules with bounded work. Any adaptive selector must beat those rules after accounting for measurement and switching costs. See [models](math-models.md) and [decision 0001](decisions/0001-bootstrap.md).
+
+## Proposed interactive boundary
+
+Keep the compositor, fonts, model loading and inference in optional unprivileged processes. A headless system should allocate no surfaces or model cache. Start with CPU rendering. Test whether protected shared pages, explicit ownership transfer, monotonic timers and bounded CPU reservations suffice before adding specialized kernel interfaces. Charge pinned pages to the client. Reject stale handles and wait for display or device completion before reusing a buffer. Discard invalid damage history and repaint when ownership changes.
+
+The [host experiment](interactive.md) tests how much work could be avoided at that boundary. It adds no boot code. A live experiment still needs protected memory, scheduling, IPC and a display path. Device submission also needs DMA isolation and bounded recovery from stalled work.

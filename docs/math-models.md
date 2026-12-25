@@ -34,3 +34,25 @@ For comparable windows, let G be the conservative lower bound on the improvement
 | Storage and network | Compare raw blocks with compression only when saved I/O time exceeds encode and decode time. Compare fixed queue limits with feedback under burst traces. | Check exact round trips, bounded expansion, loss, retransmission, goodput and p99 delay. |
 
 Use checked integer arithmetic for sizes and counters. Test zero, boundary, overflow and wrap cases against a wider host reference before replacing division or introducing fixed-point arithmetic. Machine learning needs a reproducible win over the cheapest deterministic rule including model storage, inference, updates and fallback.
+
+## Interactive workloads
+
+The [frame replay](interactive.md) specializes the objective to maximize completed projections per second subject to a tail latency limit and a miss budget. This avoids assigning a weight to a missed deadline. A device with a mandatory energy limit needs an energy measurement before admission.
+
+For a serial worker, let $D=\lfloor 10^9/f\rfloor$ ns be the shortest period, $U$ an upper bound on rendering time, $C$ the longest uninterrupted compute slice and $d$ its dispatch cost. Give each ready frame priority at the next boundary. A sufficient condition for meeting every deadline is
+
+$$U+C+d \le D.$$
+
+Start with an empty queue. If the previous frame met its deadline, only one background unit can still be in flight at release. It can delay the new frame by at most $C+d$. Adding $U$ finishes within the period, so the premise holds inductively. Include interrupt latency and other blocking in the bound before using it on a live system. A sample maximum only tests sensitivity. A p99 guard cannot prove this condition.
+
+For constant cost $a$ per row and fixed setup $b$, the largest admissible row count is $\lfloor(D-U-d-b)/a\rfloor$ for $a>0$. Defer work if less than one row fits. Larger chunks amortize dispatch. Real cache and contention effects require bounds per size. Never scale a median into a worst case.
+
+For soft trade-offs compare whole and sliced work using the common scales $D$ and baseline throughput $T_b$. Slicing lowers the two-term score when $w_L (L_b-L_s)/D > w_T (T_b-T_s)/T_b$. At 120 Hz and 1 µs assumed dispatch, the first trace suggests $w_L/w_T > 0.093$ for split redraw. On the repeat, slicing loses on both axes. Do not install that threshold as a kernel constant.
+
+### Memory admission
+
+For $L$ attention layers, $H$ key/value heads, head dimension $h$ and $e$ bytes per scalar, one token's uncompressed keys and values require $K=2LHhe$ bytes. Reserve $R$ for everything else including weights, workspace, metadata and safety margin, plus $F$ for actual mapped surface bytes. With total budget $B$, $s$ equal streams and $q$ tokens per block, reject $B<R+F$. Otherwise the largest equal per-stream context is
+
+$$n=q\left\lfloor\frac{B-R-F}{s q K}\right\rfloor.$$
+
+The remainder is smaller than one block per stream combined. Zero means no context can be admitted. The host helper uses arbitrary-precision integers. A future fixed-width implementation must check all products and subtractions, use actual strides and alignment, and account for existing allocations before extending any context.

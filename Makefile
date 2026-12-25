@@ -52,7 +52,7 @@ $(FAULTS): $(BUILD)/%.elf: $(BUILD)/entry.o $(BUILD)/boot.o $(BUILD)/%.o $(ARCH)
 check: $(IMAGE)
 	$(PYTHON) tests/check.py $<
 
-native: check ranges policy
+native: check ranges policy interactive
 
 test: native $(BAD) $(FAULTS)
 	$(PYTHON) tests/boot.py $(BUILD) test $(VM)
@@ -111,10 +111,11 @@ $(BUILD)/multiboot.o: $(ARCH)/multiboot.c $(ARCH)/multiboot.h Makefile | $(BUILD
 ranges: $(BUILD)/ranges $(BUILD)/multiboot.o
 	$(BUILD)/ranges
 
-sanitize: $(BUILD)/ranges-san $(BUILD)/policy-san $(BUILD)/replay-san
+sanitize: $(BUILD)/ranges-san $(BUILD)/policy-san $(BUILD)/replay-san $(BUILD)/interactive-san
 	$(BUILD)/ranges-san
 	$(BUILD)/policy-san
 	$(BUILD)/replay-san > /dev/null
+	$(BUILD)/interactive-san --check
 
 bench-ranges: $(BUILD)/ranges
 	$(BUILD)/ranges --bench
@@ -129,7 +130,7 @@ $(BUILD)/replay $(BUILD)/replay-san: research/replay.c $(POLICY) | $(BUILD)
 	$(HOSTCC) $(HOST_FLAGS) -Iresearch $(EXPERIMENT_FLAGS) $(filter %.c,$^) -o $@
 
 $(BUILD)/policy $(BUILD)/replay: EXPERIMENT_FLAGS := -O2
-$(BUILD)/policy-san $(BUILD)/replay-san: EXPERIMENT_FLAGS := -g -O1 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all
+$(BUILD)/policy-san $(BUILD)/replay-san $(BUILD)/interactive-san: EXPERIMENT_FLAGS := -g -O1 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all
 
 policy: $(BUILD)/policy
 	$(BUILD)/policy
@@ -138,7 +139,22 @@ bench-policy: policy $(BUILD)/replay
 	$(BUILD)/replay > $(BUILD)/policy.csv
 	$(PYTHON) research/report.py $(BUILD)/policy.csv
 
+# Native pixel and matrix measurements. Deadline results are simulations.
+.PHONY: interactive bench-interactive
+$(BUILD)/interactive: EXPERIMENT_FLAGS := -O3
+$(BUILD)/interactive $(BUILD)/interactive-san: research/interactive.c Makefile | $(BUILD)
+	$(HOSTCC) $(HOST_FLAGS) $(EXPERIMENT_FLAGS) $< -o $@
+
+interactive: $(BUILD)/interactive
+	$(BUILD)/interactive --check
+	PYTHONPATH=. $(PYTHON) -B tests/test_frame_budget.py
+
+bench-interactive: interactive
+	$(BUILD)/interactive > $(BUILD)/interactive.csv
+	$(PYTHON) -B research/frame_budget.py $(BUILD)/interactive.csv
+
 clean:
+	rm -f -- $(addprefix $(BUILD)/,interactive interactive-san interactive.csv)
 	rm -f -- $(addprefix $(BUILD)/,policy policy-san replay replay-san policy.csv)
 	rm -f -- $(BUILD)/ranges $(BUILD)/ranges-san $(addprefix $(BUILD)/multiboot.,o d su)
 	rm -f -- $(FAULTS) $(FAULTS:.elf=.o) $(ISO) $(BUILD)/eltorito.img

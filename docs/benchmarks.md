@@ -35,6 +35,10 @@ Observed milliseconds in order
 
 Median **110.212 ms**, nearest-rank p95 **164.849 ms** (20th sorted observation). This includes process startup, firmware, loader, scheduling and monitor overhead. Use it to diagnose the test harness. It cannot establish kernel latency, idle power, minimum memory or hardware speed. The five-second timeout is a hang detector. No timing threshold is inferred from one noisy sample.
 
+## Interactive host experiment
+
+Run `make interactive` for correctness and `make bench-interactive` to collect a new trace. [Method, raw samples and replay results](interactive.md) distinguish native host durations from simulated deadlines and memory capacity. No boot target depends on these measurements.
+
 ## Future performance decisions
 
 Freeze tool versions, CPU model, RAM, workload seed and offered load. Alternate reference and candidate in randomized pairs after warm-up, retain raw data and failures, and report median, tail, sample count and paired uncertainty. For p99 collect at least 1,000 operations per trial and repeat independent trials. Require a positive lower 95% confidence bound on the primary improvement and no hard-constraint violations. Increase samples if inconclusive. Report bytes, CPU cost of the measurement itself and the worst case separately. Use real counters and calibrated energy measurements on authorized hardware before making cycle or power claims.
