@@ -11,13 +11,17 @@ The near-term goal is a small kernel that we can boot, measure and deliberately 
 
 All code runs privileged. The ELF describes separate RX and RW pages. Paging is off, so those permissions are **not enforced**. No secure boot, protection against a malicious loader, recovery from faults, or user isolation is claimed. Install hardware IRQ gates and configure the interrupt controller before enabling interrupts. Enforce supervisor mappings, non-executable data where supported, and guarded stacks before running untrusted code.
 
+### 64-bit UEFI ports
+
+The steps above describe the 32-bit port. On x86-64 and ARM64 the kernel is a UEFI application, described in [64-bit UEFI boot](uefi-boot.md). Firmware is trusted until ExitBootServices succeeds.
+
 ## Memory-map boundary under test
 
 The [M2 parser](../arch/i386/multiboot.c) accepts an immutable, already readable byte slice and a separate output buffer. It makes no firmware calls. A returned count of zero invalidates **all** output, including provisional writes. Records of any type except 1 override usable bytes. Adjacent available spans merge before rounding inward to 4 KiB pages. The caller must still subtract live allocations, low memory, firmware and other reservations, and clip to the port's supported address width. See [measurements and bounds](efficiency.md).
 
 ## Port boundary
 
-`kernel/` contains portable logic. `include/boot.h` is the entire current interface. `arch/i386/` owns the entry ABI, layout, handoff checks, fault reporting and VGA output. Link one implementation per target. Introduce a board layer only when a second machine needs different devices. The build and monitor tests currently assume x86.
+`kernel/` contains portable logic. `include/boot.h` is the entire current interface. `arch/uefi/` holds firmware, screen and report code shared by the 64-bit ports. `arch/x86_64/` and `arch/aarch64/` implement `arch/uefi/port.h`. `arch/i386/` owns the entry ABI, layout, handoff checks, fault reporting and VGA output. Link one implementation per target. Introduce a board layer only when a second machine needs different devices. The build and monitor tests currently assume x86.
 
 Future ports translate their own firmware data to checked, half-open physical ranges and explicit capabilities. Keep physical addresses distinct from pointers, use checked arithmetic before narrowing, and isolate endianness, barriers, atomics, traps, timers and DMA in port code. Never infer a feature from RAM capacity or model name. A missing optional device keeps the CPU path usable. GPU and NPU devices need drivers, buffer ownership, synchronization and isolation. They are not kernel boot targets.
 
